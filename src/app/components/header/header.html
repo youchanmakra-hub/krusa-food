@@ -1,0 +1,274 @@
+<header [class.header-v4]="!transparentOnTop">
+  <!-- Header desktop -->
+  <div class="container-menu-desktop" [class.fix-menu-desktop]="isFixed()">
+    <div class="top-bar">
+      <div class="content-topbar flex-sb-m h-full container">
+        <div class="left-top-bar">
+          Free delivery on standard orders over $25
+        </div>
+
+        <div class="right-top-bar flex-w h-full">
+          <a routerLink="/contact" class="flex-c-m trans-04 p-lr-25">
+            Help &amp; FAQs
+          </a>
+
+          <a routerLink="/shopping-cart" class="flex-c-m trans-04 p-lr-25">
+            My Order
+          </a>
+
+          <a routerLink="/wishlist" class="flex-c-m trans-04 p-lr-25">
+            Favorites ({{ wishlist.count() }})
+          </a>
+
+          @if (auth.isAuthenticated()) {
+            @if (auth.isAdmin()) {
+              <a routerLink="/admin/orders" class="flex-c-m trans-04 p-lr-25">
+                Admin Panel
+              </a>
+            } @else {
+              <a routerLink="/my-orders" class="flex-c-m trans-04 p-lr-25">
+                My Orders ({{ auth.user()?.fullName }})
+              </a>
+            }
+            <button
+              type="button"
+              class="flex-c-m trans-04 p-lr-25 bg-none border-0"
+              style="color: inherit; font: inherit;"
+              (click)="logout()"
+            >
+              Logout
+            </button>
+          } @else {
+            <a routerLink="/login" class="flex-c-m trans-04 p-lr-25">
+              Login
+            </a>
+            <a routerLink="/admin/login" class="flex-c-m trans-04 p-lr-25">
+              Admin
+            </a>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="wrap-menu-desktop"
+      [class.how-shadow1]="!transparentOnTop"
+      [style.top.px]="topBarOffset()"
+    >
+      <nav class="limiter-menu-desktop container">
+        <a routerLink="/" class="logo" aria-label="Krusa Food Home">
+          <span class="brand-wordmark">KRUSA <span>FOOD</span></span>
+        </a>
+
+        <div class="menu-desktop">
+          <ul class="main-menu">
+            <li routerLinkActive="active-menu" [routerLinkActiveOptions]="{ exact: true }">
+              <a routerLink="/">Home</a>
+              <ul class="sub-menu">
+                <li><a routerLink="/">Homepage 1</a></li>
+                <li><a routerLink="/home-02">Specials View</a></li>
+                <li><a routerLink="/home-03">Featured Grid</a></li>
+              </ul>
+            </li>
+
+            <li routerLinkActive="active-menu">
+              <a routerLink="/product">Menu</a>
+            </li>
+
+            <li class="label1" data-label1="hot" routerLinkActive="active-menu">
+              <a routerLink="/shopping-cart">Cart</a>
+            </li>
+
+            <li routerLinkActive="active-menu">
+              <a routerLink="/blog">Stories</a>
+            </li>
+
+            <li routerLinkActive="active-menu">
+              <a routerLink="/about">About</a>
+            </li>
+
+            <li routerLinkActive="active-menu">
+              <a routerLink="/contact">Contact</a>
+            </li>
+          </ul>
+        </div>
+
+        <div class="wrap-icon-header flex-w flex-r-m">
+          <button
+            type="button"
+            class="icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11 bg-none border-0"
+            aria-label="Open search"
+            (click)="ui.openSearch()"
+          >
+            <i class="zmdi zmdi-search"></i>
+          </button>
+
+          <button
+            type="button"
+            class="icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11 icon-header-noti bg-none border-0"
+            [attr.data-notify]="cart.itemCount()"
+            aria-label="Open order cart"
+            (click)="ui.openCart()"
+          >
+            <i class="zmdi zmdi-shopping-cart"></i>
+          </button>
+
+          <a
+            routerLink="/wishlist"
+            class="dis-block icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11 icon-header-noti"
+            [attr.data-notify]="wishlist.count()"
+            aria-label="Favorites"
+          >
+            <i class="zmdi zmdi-favorite-outline"></i>
+          </a>
+
+          @if (showSidebarIcon) {
+            <button
+              type="button"
+              class="icon-header-item cl2 hov-cl1 trans-04 p-l-22 p-r-11 bg-none border-0"
+              aria-label="Open sidebar"
+              (click)="ui.openSidebar()"
+            >
+              <i class="zmdi zmdi-menu"></i>
+            </button>
+          }
+        </div>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Header Mobile -->
+  <div class="wrap-header-mobile">
+    <div class="logo-mobile">
+      <a routerLink="/" aria-label="Krusa Food Home">
+        <span class="brand-wordmark" style="font-size: 16px;">KRUSA <span>FOOD</span></span>
+      </a>
+    </div>
+
+    <div class="wrap-icon-header flex-w flex-r-m m-r-15">
+      <button
+        type="button"
+        class="icon-header-item cl2 hov-cl1 trans-04 p-r-11 bg-none border-0"
+        aria-label="Open search"
+        (click)="ui.openSearch()"
+      >
+        <i class="zmdi zmdi-search"></i>
+      </button>
+
+      <button
+        type="button"
+        class="icon-header-item cl2 hov-cl1 trans-04 p-r-11 p-l-10 icon-header-noti bg-none border-0"
+        [attr.data-notify]="cart.itemCount()"
+        aria-label="Open order cart"
+        (click)="ui.openCart()"
+      >
+        <i class="zmdi zmdi-shopping-cart"></i>
+      </button>
+
+      <a
+        routerLink="/wishlist"
+        class="dis-block icon-header-item cl2 hov-cl1 trans-04 p-r-11 p-l-10 icon-header-noti"
+        [attr.data-notify]="wishlist.count()"
+        aria-label="Favorites"
+      >
+        <i class="zmdi zmdi-favorite-outline"></i>
+      </a>
+    </div>
+
+    <button
+      type="button"
+      class="btn-show-menu-mobile hamburger hamburger--squeeze bg-none border-0"
+      [class.is-active]="ui.isMobileMenuOpen()"
+      aria-label="Toggle navigation menu"
+      (click)="ui.toggleMobileMenu()"
+    >
+      <span class="hamburger-box">
+        <span class="hamburger-inner"></span>
+      </span>
+    </button>
+  </div>
+
+  <!-- Menu Mobile -->
+  <div class="menu-mobile" [class.show-mobile]="ui.isMobileMenuOpen()">
+    <ul class="topbar-mobile">
+      <li>
+        <div class="left-top-bar">
+          Free delivery on standard orders over $25
+        </div>
+      </li>
+
+      <li>
+        <div class="right-top-bar flex-w h-full">
+          <a (click)="navigateAndClose('/contact')" class="flex-c-m p-lr-10 trans-04 pointer">
+            Help &amp; FAQs
+          </a>
+          <a (click)="navigateAndClose('/shopping-cart')" class="flex-c-m p-lr-10 trans-04 pointer">
+            My Order
+          </a>
+          <a (click)="navigateAndClose('/wishlist')" class="flex-c-m p-lr-10 trans-04 pointer">
+            Favorites
+          </a>
+          @if (auth.isAuthenticated()) {
+            @if (auth.isAdmin()) {
+              <a (click)="navigateAndClose('/admin/orders')" class="flex-c-m p-lr-10 trans-04 pointer">
+                Admin Panel
+              </a>
+            } @else {
+              <a (click)="navigateAndClose('/my-orders')" class="flex-c-m p-lr-10 trans-04 pointer">
+                My Orders
+              </a>
+            }
+            <a (click)="logout()" class="flex-c-m p-lr-10 trans-04 pointer">
+              Logout
+            </a>
+          } @else {
+            <a (click)="navigateAndClose('/login')" class="flex-c-m p-lr-10 trans-04 pointer">
+              Login
+            </a>
+            <a (click)="navigateAndClose('/admin/login')" class="flex-c-m p-lr-10 trans-04 pointer">
+              Admin
+            </a>
+          }
+        </div>
+      </li>
+    </ul>
+
+    <ul class="main-menu-m">
+      <li>
+        <a (click)="navigateAndClose('/')" class="pointer">Home</a>
+        <ul class="sub-menu-m" [class.show-sub]="isHomeSubOpen()">
+          <li><a (click)="navigateAndClose('/')" class="pointer">Homepage 1</a></li>
+          <li><a (click)="navigateAndClose('/home-02')" class="pointer">Specials View</a></li>
+          <li><a (click)="navigateAndClose('/home-03')" class="pointer">Featured Grid</a></li>
+        </ul>
+        <span
+          class="arrow-main-menu-m"
+          [class.turn-arrow-main-menu-m]="isHomeSubOpen()"
+          (click)="toggleHomeSub()"
+        >
+          <i class="fa fa-angle-right" aria-hidden="true"></i>
+        </span>
+      </li>
+
+      <li>
+        <a (click)="navigateAndClose('/product')" class="pointer">Menu</a>
+      </li>
+
+      <li>
+        <a (click)="navigateAndClose('/shopping-cart')" class="label1 rs1 pointer" data-label1="hot">Cart</a>
+      </li>
+
+      <li>
+        <a (click)="navigateAndClose('/blog')" class="pointer">Stories</a>
+      </li>
+
+      <li>
+        <a (click)="navigateAndClose('/about')" class="pointer">About</a>
+      </li>
+
+      <li>
+        <a (click)="navigateAndClose('/contact')" class="pointer">Contact</a>
+      </li>
+    </ul>
+  </div>
+</header>

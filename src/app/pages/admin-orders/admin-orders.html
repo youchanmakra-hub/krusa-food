@@ -1,0 +1,708 @@
+<div class="admin-dashboard-view">
+  <!-- breadcrumb -->
+  <div class="container">
+    <div class="bread-crumb flex-w p-l-25 p-r-15 p-t-30 p-lr-0-lg">
+      <a routerLink="/" class="stext-109 cl8 hov-cl1 trans-04">
+        Home
+        <i class="fa fa-angle-right m-l-9 m-r-10" aria-hidden="true"></i>
+      </a>
+      <span class="stext-109 cl4">Admin Console</span>
+    </div>
+  </div>
+
+  <section class="bg0 p-t-45 p-b-90">
+    <div class="container">
+      <!-- Header -->
+      <div class="flex-w flex-sb-m p-b-20">
+        <div>
+          <span class="admin-pill m-b-8">
+            <i class="zmdi zmdi-shield-security m-r-6"></i>
+            Kitchen Admin Console
+          </span>
+          <h3 class="mtext-111 cl2">
+            {{ activeTab() === 'orders' ? 'Customer Orders' : 'Menu Management' }}
+          </h3>
+          <p class="stext-102 cl6 p-t-4">
+            Signed in as <strong>{{ auth.user()?.fullName }}</strong> ({{ auth.user()?.email }})
+          </p>
+        </div>
+
+        <div class="flex-w" style="gap: 10px;">
+          @if (activeTab() === 'menu') {
+            <button
+              type="button"
+              class="flex-c-m stext-101 cl0 size-107 bg1 bor2 hov-btn1 p-lr-18 trans-04 border-0"
+              (click)="openAddDish()"
+            >
+              <i class="zmdi zmdi-plus m-r-6"></i> Add Dish
+            </button>
+          }
+          <button
+            type="button"
+            class="flex-c-m stext-101 cl2 size-107 bg8 bor13 hov-btn3 p-lr-18 trans-04 border-0"
+            (click)="activeTab() === 'orders' ? loadOrders() : loadDishes()"
+          >
+            <i class="zmdi zmdi-refresh m-r-6"></i> Refresh
+          </button>
+          <button
+            type="button"
+            class="flex-c-m stext-101 cl0 size-107 bg3 bor2 hov-btn3 p-lr-18 trans-04 border-0"
+            (click)="logout()"
+          >
+            <i class="zmdi zmdi-power m-r-6"></i> Logout
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+        <button
+          type="button"
+          class="admin-tab-btn"
+          [class.active]="activeTab() === 'orders'"
+          (click)="switchTab('orders')"
+        >
+          <i class="zmdi zmdi-assignment"></i>
+          Customer Orders
+          <span class="admin-tab-count">{{ orders().length }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="admin-tab-btn"
+          [class.active]="activeTab() === 'menu'"
+          (click)="switchTab('menu')"
+        >
+          <i class="zmdi zmdi-cutlery"></i>
+          Menu Management
+          <span class="admin-tab-count">{{ dishes().length }}</span>
+        </button>
+      </div>
+
+      <!-- ORDERS TAB -->
+      @if (activeTab() === 'orders') {
+        <div class="row m-b-30">
+          <div class="col-sm-6 col-lg-3 m-b-15">
+            <div class="admin-kpi-card">
+              <span class="stext-111 cl6">Total Orders</span>
+              <div class="admin-kpi-value">{{ orders().length }}</div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-3 m-b-15">
+            <div class="admin-kpi-card">
+              <span class="stext-111 cl6">Total Revenue</span>
+              <div class="admin-kpi-value">${{ totalRevenue().toFixed(2) }}</div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-3 m-b-15">
+            <div class="admin-kpi-card">
+              <span class="stext-111 cl6">Confirmed / Preparing</span>
+              <div class="admin-kpi-value">{{ pendingCount() }}</div>
+            </div>
+          </div>
+          <div class="col-sm-6 col-lg-3 m-b-15">
+            <div class="admin-kpi-card">
+              <span class="stext-111 cl6">Delivered</span>
+              <div class="admin-kpi-value">{{ deliveredCount() }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-w flex-sb-m bor10 p-lr-20 p-tb-15 m-b-25" style="gap: 12px;">
+          <input
+            type="text"
+            class="size-111 bor8 stext-102 cl2 p-lr-15"
+            style="max-width: 380px; width: 100%;"
+            placeholder="Search order #, customer name, email, phone..."
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+          />
+
+          <div class="flex-w flex-m" style="gap: 10px;">
+            <label class="stext-102 cl3" for="admin-status-filter">Status:</label>
+            <select
+              id="admin-status-filter"
+              class="coza-select bor8 p-lr-12"
+              style="height: 45px; min-width: 160px;"
+              [ngModel]="statusFilter()"
+              (ngModelChange)="statusFilter.set($event)"
+            >
+              <option value="all">All Statuses</option>
+              @for (st of statuses; track st) {
+                <option [value]="st">{{ st }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        @if (loading()) {
+          <div class="bor10 p-tb-50 txt-center stext-102 cl6">Loading customer orders...</div>
+        } @else if (error()) {
+          <div class="auth-alert">{{ error() }}</div>
+        } @else if (filteredOrders().length === 0) {
+          <div class="bor10 p-tb-60 txt-center">
+            <i class="zmdi zmdi-assignment-o cl6" style="font-size: 46px;"></i>
+            <p class="mtext-106 cl2 p-t-15">No matching orders found.</p>
+            <p class="stext-102 cl6 p-t-6">
+              Customer orders placed after signing in will appear here.
+            </p>
+          </div>
+        } @else {
+          <div class="admin-table-wrap bor10">
+            <table class="admin-orders-table">
+              <thead>
+                <tr>
+                  <th>Order #</th>
+                  <th>Date</th>
+                  <th>Customer</th>
+                  <th>Items</th>
+                  <th>Payment</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (order of filteredOrders(); track order.orderNumber) {
+                  <tr>
+                    <td><strong class="cl2">{{ order.orderNumber }}</strong></td>
+                    <td class="stext-111 cl6">{{ order.createdAt | date:'short' }}</td>
+                    <td>
+                      <div class="cl2 stext-104">{{ order.fullName }}</div>
+                      <div class="stext-111 cl6">{{ order.email }}</div>
+                    </td>
+                    <td>{{ itemCount(order) }} item(s)</td>
+                    <td class="stext-111 cl6">{{ formatPayment(order.paymentMethod) }}</td>
+                    <td><strong class="cl2">${{ order.total.toFixed(2) }}</strong></td>
+                    <td>
+                      <select
+                        class="status-select"
+                        [ngClass]="'status-' + order.status.toLowerCase()"
+                        [ngModel]="order.status"
+                        [disabled]="updatingOrder() === order.orderNumber"
+                        (ngModelChange)="updateStatus(order, $event)"
+                      >
+                        @for (st of statuses; track st) {
+                          <option [value]="st">{{ st }}</option>
+                        }
+                      </select>
+                    </td>
+                    <td>
+                      <div class="flex-w" style="gap: 8px;">
+                        <button
+                          type="button"
+                          class="admin-action-btn"
+                          title="View Order & Receipt"
+                          (click)="openReceipt(order)"
+                        >
+                          <i class="zmdi zmdi-receipt m-r-4"></i> View
+                        </button>
+                        <button
+                          type="button"
+                          class="admin-action-btn admin-print-btn"
+                          title="Print Receipt"
+                          (click)="printReceipt(order)"
+                        >
+                          <i class="zmdi zmdi-print m-r-4"></i> Print
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+
+      <!-- MENU MANAGEMENT TAB -->
+      @if (activeTab() === 'menu') {
+        <div class="flex-w flex-sb-m bor10 p-lr-20 p-tb-15 m-b-25" style="gap: 12px;">
+          <input
+            type="text"
+            class="size-111 bor8 stext-102 cl2 p-lr-15"
+            style="max-width: 380px; width: 100%;"
+            placeholder="Search dish name, SKU, or tag..."
+            [ngModel]="menuSearch()"
+            (ngModelChange)="menuSearch.set($event)"
+          />
+
+          <div class="flex-w flex-m" style="gap: 10px;">
+            <label class="stext-102 cl3" for="admin-cat-filter">Category:</label>
+            <select
+              id="admin-cat-filter"
+              class="coza-select bor8 p-lr-12"
+              style="height: 45px; min-width: 160px;"
+              [ngModel]="menuCategoryFilter()"
+              (ngModelChange)="menuCategoryFilter.set($event)"
+            >
+              <option value="all">All Categories</option>
+              @for (cat of categories; track cat.key) {
+                <option [value]="cat.key">{{ cat.label }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        @if (menuLoading()) {
+          <div class="bor10 p-tb-50 txt-center stext-102 cl6">Loading menu dishes...</div>
+        } @else if (menuError()) {
+          <div class="auth-alert">{{ menuError() }}</div>
+        } @else if (filteredDishes().length === 0) {
+          <div class="bor10 p-tb-60 txt-center">
+            <i class="zmdi zmdi-cutlery cl6" style="font-size: 46px;"></i>
+            <p class="mtext-106 cl2 p-t-15">No dishes found.</p>
+            <button
+              type="button"
+              class="flex-c-m stext-101 cl0 size-107 bg1 bor2 hov-btn1 p-lr-20 trans-04 border-0 m-lr-auto m-t-16"
+              (click)="openAddDish()"
+            >
+              Add First Dish
+            </button>
+          </div>
+        } @else {
+          <div class="admin-table-wrap bor10">
+            <table class="admin-orders-table">
+              <thead>
+                <tr>
+                  <th>Dish</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Portions &amp; Options</th>
+                  <th>Badges</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (dish of filteredDishes(); track dish.id) {
+                  <tr>
+                    <td>
+                      <div class="admin-dish-cell">
+                        <img
+                          class="admin-dish-thumb"
+                          [src]="dish.image || fallbackImage"
+                          [alt]="dish.name"
+                          (error)="onDishImageError($event)"
+                        />
+                        <div>
+                          <div class="cl2 stext-104"><strong>{{ dish.name }}</strong></div>
+                          <div class="stext-111 cl6">{{ dish.sku }} &bull; {{ dish.dimensions }}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="admin-cat-badge">{{ dish.category }}</span>
+                    </td>
+                    <td><strong class="cl2">${{ dish.price.toFixed(2) }}</strong></td>
+                    <td class="stext-111 cl6">
+                      <div>{{ dish.sizes.join(', ') || '-' }}</div>
+                      <div>{{ dish.colors.join(', ') || '-' }}</div>
+                    </td>
+                    <td>
+                      @if (dish.isFeatured) { <span class="admin-flag-chip">Featured</span> }
+                      @if (dish.isBestSeller) { <span class="admin-flag-chip">Best Seller</span> }
+                      @if (dish.isNew) { <span class="admin-flag-chip">New</span> }
+                      @if (dish.isSale) { <span class="admin-flag-chip">Special</span> }
+                    </td>
+                    <td>
+                      @if (pendingDeleteId() === dish.id) {
+                        <div class="flex-w" style="gap: 6px;">
+                          <button
+                            type="button"
+                            class="admin-action-btn admin-danger-btn"
+                            (click)="confirmDeleteDish(dish)"
+                          >
+                            Confirm
+                          </button>
+                          <button
+                            type="button"
+                            class="admin-action-btn"
+                            (click)="cancelDeleteDish()"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      } @else {
+                        <div class="flex-w" style="gap: 8px;">
+                          <button
+                            type="button"
+                            class="admin-action-btn"
+                            (click)="openEditDish(dish)"
+                          >
+                            <i class="zmdi zmdi-edit m-r-4"></i> Edit
+                          </button>
+                          <button
+                            type="button"
+                            class="admin-action-btn admin-danger-btn"
+                            (click)="askDeleteDish(dish.id)"
+                          >
+                            <i class="zmdi zmdi-delete m-r-4"></i> Delete
+                          </button>
+                        </div>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    </div>
+  </section>
+</div>
+
+<!-- Add / Edit Dish Modal -->
+@if (showDishModal()) {
+  <div class="receipt-overlay" (click)="closeDishModal()">
+    <div class="admin-modal" (click)="$event.stopPropagation()">
+      <div class="receipt-toolbar">
+        <span class="mtext-106 cl2">
+          {{ editingDishId() ? 'Edit Menu Dish' : 'Add New Dish' }}
+        </span>
+        <button
+          type="button"
+          class="flex-c-m stext-101 cl2 bg8 bor13 p-lr-15 trans-04 border-0"
+          style="height: 36px;"
+          (click)="closeDishModal()"
+        >
+          Close
+        </button>
+      </div>
+
+      <form class="admin-modal-body" (ngSubmit)="saveDish()">
+        <div class="admin-form-grid">
+          <div class="admin-form-full">
+            <label class="stext-102 cl3 dis-block p-b-6" for="dish-name">Dish Name *</label>
+            <input
+              id="dish-name"
+              name="name"
+              type="text"
+              class="size-111 bor8 stext-102 cl2 p-lr-15 w-full"
+              placeholder="e.g. Smoky BBQ Bacon Burger"
+              [(ngModel)]="dishForm.name"
+            />
+          </div>
+
+          <div>
+            <label class="stext-102 cl3 dis-block p-b-6" for="dish-category">Category *</label>
+            <div class="rs1-select2 bor8 bg0">
+              <select
+                id="dish-category"
+                name="category"
+                class="coza-select"
+                [(ngModel)]="dishForm.category"
+              >
+                @for (cat of categories; track cat.key) {
+                  <option [value]="cat.key">{{ cat.label }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="stext-102 cl3 dis-block p-b-6" for="dish-price">Price ($) *</label>
+            <input
+              id="dish-price"
+              name="price"
+              type="number"
+              step="0.01"
+              min="0.01"
+              class="size-111 bor8 stext-102 cl2 p-lr-15 w-full"
+              [(ngModel)]="dishForm.price"
+            />
+          </div>
+
+          <div class="admin-form-full">
+            <label class="stext-102 cl3 dis-block p-b-6" for="dish-image">Image Path / URL</label>
+            <div class="admin-image-preview m-b-8">
+              <img
+                [src]="dishForm.image || fallbackImage"
+                alt="Preview"
+                (error)="onDishImageError($event)"
+              />
+              <div style="flex: 1;">
+                <input
+                  id="dish-image"
+                  name="image"
+                  type="text"
+                  class="size-111 bor8 stext-102 cl2 p-lr-15 w-full m-b-8"
+                  placeholder="images/food/burger-smash.jpg"
+                  [(ngModel)]="dishForm.image"
+                />
+                <div class="rs1-select2 bor8 bg0">
+                  <select
+                    class="coza-select"
+                    aria-label="Choose preset dish photo"
+                    [ngModel]="dishForm.image"
+                    name="imagePreset"
+                    (ngModelChange)="onPresetSelected($event)"
+                  >
+                    <option value="">Choose a preset food photo...</option>
+                    @for (preset of imagePresets; track preset.path) {
+                      <option [value]="preset.path">{{ preset.label }}</option>
+                    }
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-form-full">
+            <label class="stext-102 cl3 dis-block p-b-6" for="dish-short">Short Description</label>
+            <input
+              id="dish-short"
+              name="shortDescription"
+              type="text"
+              class="size-111 bor8 stext-102 cl2 p-lr-15 w-full"
+              placeholder="One-line summary shown on quick view and dish page"
+              [(ngModel)]="dishForm.shortDescription"
+            />
+          </div>
+
+          <div class="admin-form-full">
+            <label class="stext-102 cl3 dis-block p-b-6" for="dish-desc">Full Description</label>
+            <textarea
+              id="dish-desc"
+              name="description"
+              class="size-110 bor8 stext-102 cl2 p-lr-15 p-tb-10 w-full"
+              placeholder="Ingredients, preparation style, and serving notes..."
+              [(ngModel)]="dishForm.description"
+            ></textarea>
+          </div>
+
+          <div>
+            <label class="stext-102 cl3 dis-block p-b-6" for="dish-sizes">Portions (comma-separated)</label>
+            <input
+              id="dish-sizes"
+              name="sizesText"
+              type="text"
+              class="size-111 bor8 stext-102 cl2 p-lr-15 w-full"
+              placeholder="Regular, Large"
+              [(ngModel)]="dishForm.sizesText"
+            />
+          </div>
+
+          <div>
+            <label class="stext-102 cl3 dis-block p-b-6" for="dish-options">Options (comma-separated)</label>
+            <input
+              id="dish-options"
+              name="optionsText"
+              type="text"
+              class="size-111 bor8 stext-102 cl2 p-lr-15 w-full"
+              placeholder="Original, Spicy, Vegetarian"
+              [(ngModel)]="dishForm.optionsText"
+            />
+          </div>
+
+          <div>
+            <label class="stext-102 cl3 dis-block p-b-6" for="dish-tags">Tags (comma-separated)</label>
+            <input
+              id="dish-tags"
+              name="tagsText"
+              type="text"
+              class="size-111 bor8 stext-102 cl2 p-lr-15 w-full"
+              placeholder="Signature, Spicy, Chef Pick"
+              [(ngModel)]="dishForm.tagsText"
+            />
+          </div>
+
+          <div>
+            <label class="stext-102 cl3 dis-block p-b-6" for="dish-prep">Prep Time</label>
+            <input
+              id="dish-prep"
+              name="dimensions"
+              type="text"
+              class="size-111 bor8 stext-102 cl2 p-lr-15 w-full"
+              placeholder="15–20 mins"
+              [(ngModel)]="dishForm.dimensions"
+            />
+          </div>
+
+          <div>
+            <label class="stext-102 cl3 dis-block p-b-6" for="dish-serving">Serving Weight / Volume</label>
+            <input
+              id="dish-serving"
+              name="weight"
+              type="text"
+              class="size-111 bor8 stext-102 cl2 p-lr-15 w-full"
+              placeholder="340 g"
+              [(ngModel)]="dishForm.weight"
+            />
+          </div>
+
+          <div>
+            <label class="stext-102 cl3 dis-block p-b-6" for="dish-sku">SKU (optional)</label>
+            <input
+              id="dish-sku"
+              name="sku"
+              type="text"
+              class="size-111 bor8 stext-102 cl2 p-lr-15 w-full"
+              placeholder="Auto-generated if blank"
+              [(ngModel)]="dishForm.sku"
+            />
+          </div>
+
+          <div class="admin-form-full">
+            <label class="stext-102 cl3 dis-block p-b-6" for="dish-ingredients">Key Ingredients</label>
+            <input
+              id="dish-ingredients"
+              name="materials"
+              type="text"
+              class="size-111 bor8 stext-102 cl2 p-lr-15 w-full"
+              placeholder="Beef, Cheddar, Brioche, House Sauce"
+              [(ngModel)]="dishForm.materials"
+            />
+          </div>
+
+          <div class="admin-form-full">
+            <span class="stext-102 cl3 dis-block p-b-4">Display Badges</span>
+            <div class="admin-checkbox-row">
+              <label><input type="checkbox" name="isFeatured" [(ngModel)]="dishForm.isFeatured" /> Featured</label>
+              <label><input type="checkbox" name="isBestSeller" [(ngModel)]="dishForm.isBestSeller" /> Best Seller</label>
+              <label><input type="checkbox" name="isNew" [(ngModel)]="dishForm.isNew" /> New</label>
+              <label><input type="checkbox" name="isSale" [(ngModel)]="dishForm.isSale" /> Special Offer</label>
+            </div>
+          </div>
+        </div>
+
+        @if (dishFormError()) {
+          <div class="auth-alert m-t-16">{{ dishFormError() }}</div>
+        }
+
+        <div class="flex-w flex-m p-t-24" style="gap: 10px;">
+          <button
+            type="submit"
+            class="flex-c-m stext-101 cl0 size-107 bg1 bor2 hov-btn1 p-lr-24 trans-04 border-0"
+            [disabled]="dishSaving()"
+          >
+            {{ dishSaving() ? 'Saving...' : editingDishId() ? 'Save Changes' : 'Add to Menu' }}
+          </button>
+          <button
+            type="button"
+            class="flex-c-m stext-101 cl2 size-107 bg8 bor13 hov-btn3 p-lr-20 trans-04 border-0"
+            (click)="closeDishModal()"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Receipt Preview Modal (also serves as the print surface) -->
+@if (selectedOrder(); as order) {
+  <div class="receipt-overlay" (click)="closeReceipt()">
+    <div class="receipt-modal" (click)="$event.stopPropagation()">
+      <div class="receipt-toolbar no-print">
+        <span class="mtext-106 cl2">Order Receipt &mdash; {{ order.orderNumber }}</span>
+        <div class="flex-w" style="gap: 8px;">
+          <button
+            type="button"
+            class="flex-c-m stext-101 cl0 bg1 bor2 p-lr-15 trans-04 border-0"
+            style="height: 36px;"
+            (click)="printReceipt()"
+          >
+            <i class="zmdi zmdi-print m-r-6"></i> Print Receipt
+          </button>
+          <button
+            type="button"
+            class="flex-c-m stext-101 cl2 bg8 bor13 p-lr-15 trans-04 border-0"
+            style="height: 36px;"
+            (click)="closeReceipt()"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+
+      <div class="receipt-paper" id="printable-receipt">
+        <div class="receipt-header">
+          <div>
+            <h2 class="receipt-brand">{{ store.name }}</h2>
+            <p>{{ store.address }}</p>
+            <p>{{ store.phone }} &bull; {{ store.email }}</p>
+          </div>
+          <div class="receipt-meta">
+            <h3>KITCHEN RECEIPT</h3>
+            <p><strong>Order #:</strong> {{ order.orderNumber }}</p>
+            <p><strong>Date:</strong> {{ order.createdAt | date:'medium' }}</p>
+            <p><strong>Status:</strong> {{ order.status }}</p>
+          </div>
+        </div>
+
+        <div class="receipt-customer">
+          <div>
+            <h4>Customer Details</h4>
+            <p><strong>{{ order.fullName }}</strong></p>
+            <p>{{ order.email }}</p>
+            <p>{{ order.phone }}</p>
+          </div>
+          <div>
+            <h4>Delivery &amp; Payment</h4>
+            <p>{{ order.address }}</p>
+            <p>{{ order.city }}, {{ order.country }}</p>
+            <p><strong>Method:</strong> {{ formatPayment(order.paymentMethod) }}</p>
+            <p><strong>Delivery:</strong> {{ order.shippingMethod === 'express' ? 'Express Priority' : 'Standard' }}</p>
+          </div>
+        </div>
+
+        <table class="receipt-table">
+          <thead>
+            <tr>
+              <th>Dish</th>
+              <th>Portion / Option</th>
+              <th class="txt-right">Unit Price</th>
+              <th class="txt-center">Qty</th>
+              <th class="txt-right">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of order.items; track $index) {
+              <tr>
+                <td>{{ item.name }}</td>
+                <td>{{ item.size || '-' }} / {{ item.color || '-' }}</td>
+                <td class="txt-right">${{ item.price.toFixed(2) }}</td>
+                <td class="txt-center">{{ item.qty }}</td>
+                <td class="txt-right">${{ (item.price * item.qty).toFixed(2) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <div class="receipt-totals">
+          <div class="receipt-total-row">
+            <span>Subtotal</span>
+            <span>${{ order.subtotal.toFixed(2) }}</span>
+          </div>
+          @if (order.discount > 0) {
+            <div class="receipt-total-row">
+              <span>Discount ({{ order.couponCode }})</span>
+              <span>-${{ order.discount.toFixed(2) }}</span>
+            </div>
+          }
+          <div class="receipt-total-row">
+            <span>Delivery</span>
+            <span>{{ order.shippingCost === 0 ? 'Free' : '$' + order.shippingCost.toFixed(2) }}</span>
+          </div>
+          <div class="receipt-total-row receipt-grand-total">
+            <span>Total Paid</span>
+            <span>${{ order.total.toFixed(2) }}</span>
+          </div>
+        </div>
+
+        @if (order.notes) {
+          <div class="receipt-notes">
+            <strong>Kitchen / Delivery Notes:</strong> {{ order.notes }}
+          </div>
+        }
+
+        <div class="receipt-footer">
+          <p>Thank you for ordering from {{ store.name }}!</p>
+          <p>Printed by {{ auth.user()?.fullName }} &bull; Enjoy your meal.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+}
